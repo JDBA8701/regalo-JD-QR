@@ -1,0 +1,1 @@
+# regalo-JD-QR
