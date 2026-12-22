@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Un Mensaje Especial Para Ti</title>
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        wine: {
+                            950: '#160b10',
+                            900: '#24111a',
+                            800: '#3b1826',
+                            700: '#5c243a',
+                        },
+                        gold: {
+                            200: '#f3e5c2',
+                            300: '#e5cb8d',
+                            400: '#d4af5f',
+                            500: '#b8903e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #160b10;
+            background-image: radial-gradient(circle at 50% 0%, #3b1826 0%, #160b10 70%);
+            color: #f8f3f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Subtle Ambient Sparkles */
+        .bg-sparkle {
+            position: fixed;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(229, 203, 141, 0.8) 0%, rgba(229, 203, 141, 0) 70%);
+            pointer-events: none;
+            animation: floatUp linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.4; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        /* Envelope Styles */
+        .envelope-wrapper {
+            perspective: 1000px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .envelope-wrapper:hover {
+            transform: translateY(-4px);
+        }
+        .envelope {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background: #2b131d;
+            border: 1px solid rgba(229, 203, 141, 0.35);
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(212, 175, 95, 0.12);
+        }
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 112px solid #3d1b29;
+            transform-origin: top;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 3;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));
+        }
+        .envelope.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+        .envelope-letter {
+            position: absolute;
+            bottom: 12px;
+            left: 15px;
+            right: 15px;
+            height: 170px;
+            background: #faf5ef;
+            color: #24111a;
+            border-radius: 8px;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.25s;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .envelope.open .envelope-letter {
+            transform: translateY(-90px);
+        }
+        .wax-seal {
+            position: absolute;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #d4af5f, #9c762b);
+            border-radius: 50%;
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.4);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .envelope.open .wax-seal {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.5);
+            pointer-events: none;
+        }
+
+        /* 3D Flip Cards */
+        .flip-card {
+            perspective: 1000px;
+            height: 190px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .flip-card-front {
+            background: linear-gradient(145deg, rgba(59, 24, 38, 0.85), rgba(36, 17, 26, 0.95));
+            border: 1px solid rgba(229, 203, 141, 0.25);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .flip-card-back {
+            background: linear-gradient(145deg, #faf5ef, #f0e6d8);
+            color: #24111a;
+            transform: rotateY(180deg);
+            border: 1px solid #d4af5f;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+        }
+
+        /* Ticket Perforation Effect */
+        .ticket-cutout {
+            position: relative;
+            background: linear-gradient(135deg, #2a141e 0%, #1d0e15 100%);
+            border: 1px solid rgba(229, 203, 141, 0.4);
+        }
+        .ticket-notch-left, .ticket-notch-right {
+            position: absolute;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            background-color: #190c12;
+            border-radius: 50%;
+            transform: translateY(-50%);
+            border: 1px solid rgba(229, 203, 141, 0.4);
+        }
+        .ticket-notch-left { left: -13px; border-left-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+        .ticket-notch-right { right: -13px; border-right-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+
+        /* Smooth Fade In */
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .fade-in-section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Blurred Surprise Overlay */
+        .surprise-blur {
+            filter: blur(10px);
+            user-select: none;
+            pointer-events: none;
+            transition: filter 0.8s ease;
+        }
+        .surprise-blur.revealed {
+            filter: blur(0);
+            user-select: auto;
+            pointer-events: auto;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #160b10; }
+        ::-webkit-scrollbar-thumb { background: #5c243a; border-radius: 10px; }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-gold-400 selection:text-wine-950">
+
+    <!-- Ambient Sparkles Container -->
+    <div id="sparkles-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- Floating Action Buttons (Customize & QR Generator) -->
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <button onclick="openQrModal()" title="Generar QR de esta página"
+            class="p-2.5 rounded-full bg-wine-900/80 backdrop-blur-md border border-gold-300/30 text-gold-200 hover:bg-wine-800 hover:border-gold-300/60 transition shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm12 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zM3 16a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm12 0h2m2 0h1m-5 4h2m2-2v2m-2-4v2" />
+            </svg>
+        </button>
+        <button onclick="openEditModal()" title="Personalizar texto"
+            class="p-2.5 rounded-full bg-wine-900/80 backdrop-blur-md border border-gold-300/30 text-gold-200 hover:bg-wine-800 hover:border-gold-300/60 transition shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. LANDING SCREEN / ENVELOPE REVEAL        -->
+    <!-- ========================================== -->
+    <section id="landing-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center px-6 bg-wine-950 transition-opacity duration-700">
+        <div class="text-center mb-10 max-w-sm">
+            <p class="text-gold-300 text-xs uppercase tracking-[0.3em] mb-3 font-medium">Solo para tus ojos</p>
+            <h1 class="font-serif text-3xl sm:text-4xl text-white font-semibold tracking-tight mb-2">Tienes un mensaje especial...</h1>
+            <p class="text-stone-400 text-sm">Toca el sello dorado para abrir tu sorpresa.</p>
+        </div>
+
+        <div class="envelope-wrapper" onclick="openEnvelope()">
+            <div id="envelope" class="envelope">
+                <div class="envelope-flap"></div>
+                <div class="envelope-letter">
+                    <span class="text-xs uppercase tracking-widest text-wine-700/70 mb-1">Para</span>
+                    <span id="env-recipient" class="font-serif text-2xl font-bold text-wine-900">Mi Amor</span>
+                    <div class="w-10 h-px bg-gold-400 mt-3"></div>
+                </div>
+                <div class="wax-seal">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-wine-950" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="openEnvelope()" class="mt-12 px-7 py-2.5 rounded-full border border-gold-300/40 text-gold-200 text-sm tracking-wide hover:bg-gold-300/10 transition active:scale-95">
+            Abrir sobre
+        </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MAIN CONTENT (Revealed after envelope)     -->
+    <!-- ========================================== -->
+    <main id="main-content" class="relative z-10 max-w-2xl mx-auto px-5 py-16 sm:py-24 hidden">
+
+        <!-- Header -->
+        <header class="text-center mb-14 fade-in-section">
+            <span id="display-date" class="inline-block text-gold-300 text-xs uppercase tracking-[0.25em] mb-3 px-3 py-1 rounded-full border border-gold-300/20 bg-wine-900/50">
+                21 de Diciembre, 2026
+            </span>
+            <h1 class="font-serif text-4xl sm:text-5xl font-bold text-white leading-tight mt-2">
+                Para <span id="display-recipient" class="text-gold-300 italic">Mi Amor</span>
+            </h1>
+            <div class="w-16 h-px bg-gradient-to-r from-transparent via-gold-400 to-transparent mx-auto mt-6"></div>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- 2. DEDICATION & LETTER                     -->
+        <!-- ========================================== -->
+        <section class="fade-in-section mb-16">
+            <div class="bg-[#faf5ef] text-wine-950 rounded-2xl p-7 sm:p-10 shadow-2xl border border-gold-300/40 relative overflow-hidden">
+                <!-- Subtle corner ornament -->
+                <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-gold-400/50 rounded-tl-md"></div>
+                <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-gold-400/50 rounded-br-md"></div>
+
+                <h2 class="font-serif text-2xl font-semibold text-wine-900 mb-5">Una nota para ti</h2>
+                <div id="display-letter" class="text-wine-900/85 text-base sm:text-[17px] leading-relaxed whitespace-pre-line font-light"></div>
+
+                <div class="mt-8 pt-6 border-t border-wine-900/10 flex flex-col items-end">
+                    <span class="text-xs uppercase tracking-widest text-wine-700/60">Con todo mi cariño,</span>
+                    <span id="display-sender" class="font-serif text-2xl italic font-semibold text-wine-900 mt-1">Tu Novia</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. INTERACTIVE FLIPPABLE CARDS             -->
+        <!-- ========================================== -->
+        <section class="fade-in-section mb-16">
+            <div class="text-center mb-8">
+                <p class="text-gold-300 text-xs uppercase tracking-[0.25em] mb-2">Pequeños detalles</p>
+                <h2 class="font-serif text-3xl text-white font-semibold">Razones por las que me encantas</h2>
+                <p class="text-stone-400 text-sm mt-2">Toca cada tarjeta para descubrir lo que hay detrás.</p>
+            </div>
+
+            <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Cards generated dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. THE SURPRISE / DIGITAL TICKET           -->
+        <!-- ========================================== -->
+        <section class="fade-in-section mb-12">
+            <div class="text-center mb-8">
+                <p class="text-gold-300 text-xs uppercase tracking-[0.25em] mb-2">Y lo mejor para el final</p>
+                <h2 class="font-serif text-3xl text-white font-semibold">Tu Sorpresa</h2>
+            </div>
+
+            <div class="relative rounded-2xl p-1">
+                <!-- Reveal Button Overlay -->
+                <div id="surprise-overlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-2xl bg-wine-950/60 backdrop-blur-[2px] p-6 text-center transition-opacity duration-500">
+                    <div class="w-14 h-14 rounded-full bg-gold-400/20 border border-gold-300/50 flex items-center justify-center mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-gold-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                    </div>
+                    <h3 class="font-serif text-2xl text-white mb-2">Regalo bloqueado</h3>
+                    <p class="text-stone-300 text-sm mb-6 max-w-xs">¿Listo para saber qué es lo que te espera?</p>
+                    <button onclick="revealSurprise()" class="px-8 py-3 rounded-full bg-gradient-to-r from-gold-400 to-gold-300 text-wine-950 font-semibold text-sm tracking-wide shadow-lg shadow-gold-500/20 hover:brightness-110 transition active:scale-95">
+                        Revelar tu sorpresa
+                    </button>
+                </div>
+
+                <!-- Ticket Content -->
+                <div id="surprise-content" class="surprise-blur">
+                    <div class="ticket-cutout rounded-2xl overflow-hidden shadow-2xl">
+                        <div class="ticket-notch-left"></div>
+                        <div class="ticket-notch-right"></div>
+
+                        <div class="bg-gradient-to-r from-gold-400/20 via-gold-300/10 to-transparent px-6 py-4 border-b border-dashed border-gold-300/30 flex items-center justify-between">
+                            <span class="text-xs uppercase tracking-[0.25em] text-gold-300 font-semibold">Vale Oficial • Pase VIP</span>
+                            <span class="text-xs text-stone-400 font-mono">Nº 001-AMOR</span>
+                        </div>
+
+                        <div class="p-7 sm:p-8 text-center">
+                            <h3 id="display-voucher-title" class="font-serif text-2xl sm:text-3xl font-bold text-white mb-3">
+                                Una cita sorpresa + noche de películas y juegos
+                            </h3>
+                            <p id="display-voucher-desc" class="text-stone-300 text-sm sm:text-base max-w-md mx-auto leading-relaxed mb-6">
+                                Incluye tus snacks favoritos, elegir la película sin quejas y pasar la mejor noche juntos. Válido cuando tú digas.
+                            </p>
+
+                            <div class="flex flex-wrap justify-center gap-3 text-xs text-gold-200/80 mb-7">
+                                <span class="px-3 py-1 rounded-full bg-wine-800/80 border border-gold-300/20">Sin fecha de expiración</span>
+                                <span class="px-3 py-1 rounded-full bg-wine-800/80 border border-gold-300/20">100% Canjeable</span>
+                            </div>
+
+                            <button id="redeem-btn" onclick="redeemVoucher()" class="w-full sm:w-auto px-10 py-3.5 rounded-full bg-gradient-to-r from-gold-400 to-gold-300 text-wine-950 font-semibold text-sm tracking-wide shadow-lg hover:brightness-110 transition active:scale-95">
+                                Aceptar y Canjear Vale
+                            </button>
+
+                            <div id="redeem-confirmation" class="hidden mt-5 p-4 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-sm">
+                                ¡Vale canjeado! Tómale captura a esta pantalla y mándamela para coordinar tu sorpresa.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center pt-6 pb-8 text-stone-500 text-xs fade-in-section">
+            <p>Hecho con mucho amor • <button onclick="openQrModal()" class="underline hover:text-gold-300 transition">Ver código QR</button></p>
+        </footer>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 5. CUSTOMIZATION MODAL                     -->
+    <!-- ========================================== -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-wine-900 border border-gold-300/30 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="font-serif text-xl text-white font-semibold">Personalizar mensaje</h3>
+                <button onclick="closeEditModal()" class="text-stone-400 hover:text-white p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <p class="text-xs text-stone-400 mb-4">Los cambios se reflejan al instante en tu navegador (y se guardan localmente).</p>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gold-200 mb-1">Para (su nombre / apodo)</label>
+                        <input id="input-recipient" type="text" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gold-200 mb-1">De (tu nombre)</label>
+                        <input id="input-sender" type="text" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gold-200 mb-1">Fecha</label>
+                    <input id="input-date" type="text" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300">
+                </div>
+                <div>
+                    <label class="block text-xs text-gold-200 mb-1">Tu carta / dedicatoria</label>
+                    <textarea id="input-letter" rows="5" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs text-gold-200 mb-1">Título del Vale / Sorpresa</label>
+                    <input id="input-voucher-title" type="text" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300">
+                </div>
+                <div>
+                    <label class="block text-xs text-gold-200 mb-1">Descripción del Vale</label>
+                    <textarea id="input-voucher-desc" rows="2" class="w-full rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-300"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="resetDefaults()" class="px-4 py-2 rounded-full text-xs text-stone-400 hover:text-white transition">Restaurar</button>
+                <button onclick="saveCustomization()" class="px-6 py-2 rounded-full bg-gold-400 text-wine-950 font-semibold text-sm hover:bg-gold-300 transition">Guardar cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 6. QR CODE GENERATOR MODAL                 -->
+    <!-- ========================================== -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-wine-900 border border-gold-300/30 rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-serif text-xl text-white font-semibold">Código QR</h3>
+                <button onclick="closeQrModal()" class="text-stone-400 hover:text-white p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <p class="text-xs text-stone-400 mb-4">Cuando subas esta página a internet (ej. GitHub Pages o Netlify), pega el enlace aquí para generar tu QR listo para imprimir o enviar.</p>
+
+            <div class="flex gap-2 mb-5">
+                <input id="qr-url-input" type="text" placeholder="https://tu-enlace.com" class="flex-1 rounded-lg bg-wine-950 border border-gold-300/25 px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-300">
+                <button onclick="generateQR()" class="px-4 py-2 rounded-lg bg-gold-400 text-wine-950 text-xs font-semibold hover:bg-gold-300 transition">Crear</button>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl inline-block shadow-inner mb-4">
+                <div id="qrcode-container"></div>
+            </div>
+
+            <div>
+                <button onclick="downloadQR()" class="w-full py-2.5 rounded-full border border-gold-300/40 text-gold-200 text-xs font-medium hover:bg-gold-300/10 transition">
+                    Descargar imagen QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           CONFIGURACIÓN FÁCIL: EDITA TUS TEXTOS AQUÍ
+           ========================================================= */
+        const DEFAULT_DATA = {
+            recipient: "Mi Amor",
+            sender: "Tu Novia",
+            date: "21 de Diciembre, 2026",
+            letter: `Quería hacerte un detalle diferente, algo que pudieras abrir con una sonrisa y guardar para cuando quieras recordar cuánto te quiero.
+
+Gracias por cada risa, por tu paciencia, por escucharme incluso cuando hablo demasiado y por hacer que los días normales se sientan especiales.
+
+Me encanta el equipo que hacemos y todo lo que todavía nos falta vivir juntos. Esta pequeña página es solo una excusa para recordarte lo importante que eres para mí.`,
+            voucherTitle: "Una cita sorpresa + noche de películas y juegos",
+            voucherDesc: "Incluye tus snacks favoritos, elegir la película sin quejas y pasar la mejor noche juntos. Válido cuando tú digas.",
+            cards: [
+                { title: "Tu risa", back: "Es literalmente mi sonido favorito y me arregla cualquier mal día en segundos." },
+                { title: "Nuestros planes", back: "Desde una cita elegante hasta quedarnos sin hacer nada: contigo todo es mejor." },
+                { title: "Tu apoyo", back: "Gracias por creer en mí y estar siempre ahí cuando más lo necesito." },
+                { title: "Tus ocurrencias", back: "Me encanta que podamos bromear de cualquier cosa y tener nuestro propio idioma." }
+            ]
+        };
+
+        let appData = loadData();
+        let qrInstance = null;
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('regalo_qr_data');
+                if (saved) return { ...DEFAULT_DATA, ...JSON.parse(saved) };
+            } catch (e) {}
+            return { ...DEFAULT_DATA };
+        }
+
+        function renderContent() {
+            document.getElementById('env-recipient').textContent = appData.recipient;
+            document.getElementById('display-recipient').textContent = appData.recipient;
+            document.getElementById('display-sender').textContent = appData.sender;
+            document.getElementById('display-date').textContent = appData.date;
+            document.getElementById('display-letter').textContent = appData.letter;
+            document.getElementById('display-voucher-title').textContent = appData.voucherTitle;
+            document.getElementById('display-voucher-desc').textContent = appData.voucherDesc;
+
+            const grid = document.getElementById('cards-grid');
+            grid.innerHTML = '';
+            appData.cards.forEach((card, index) => {
+                const el = document.createElement('div');
+                el.className = 'flip-card';
+                el.onclick = () => el.classList.toggle('flipped');
+                el.innerHTML = `
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <span class="text-gold-300/70 text-xs font-mono mb-2">0${index + 1}</span>
+                            <h3 class="font-serif text-xl text-white font-semibold">${card.title}</h3>
+                            <span class="text-[11px] uppercase tracking-widest text-gold-300/60 mt-3">Toca para leer</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <p class="text-sm leading-relaxed font-medium">${card.back}</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        /* =========================================================
+           1. ENVELOPE REVEAL
+           ========================================================= */
+        function openEnvelope() {
+            const env = document.getElementById('envelope');
+            if (env.classList.contains('open')) return;
+            env.classList.add('open');
+
+            // Gentle gold & wine confetti
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 70,
+                    spread: 70,
+                    origin: { y: 0.55 },
+                    colors: ['#e5cb8d', '#d4af5f', '#faf5ef', '#8f2d56']
+                });
+            }
+
+            setTimeout(() => {
+                const landing = document.getElementById('landing-screen');
+                landing.style.opacity = '0';
+                setTimeout(() => {
+                    landing.classList.add('hidden');
+                    const main = document.getElementById('main-content');
+                    main.classList.remove('hidden');
+                    // Trigger scroll animations
+                    document.querySelectorAll('.fade-in-section').forEach((sec, i) => {
+                        setTimeout(() => sec.classList.add('visible'), i * 180);
+                    });
+                }, 650);
+            }, 950);
+        }
+
+        /* =========================================================
+           4. SURPRISE & VOUCHER
+           ========================================================= */
+        function revealSurprise() {
+            document.getElementById('surprise-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('surprise-overlay').classList.add('hidden');
+            }, 500);
+            document.getElementById('surprise-content').classList.add('revealed');
+
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 }, colors: ['#e5cb8d', '#faf5ef'] });
+            }
+        }
+
+        function redeemVoucher() {
+            const btn = document.getElementById('redeem-btn');
+            const conf = document.getElementById('redeem-confirmation');
+            btn.classList.add('hidden');
+            conf.classList.remove('hidden');
+
+            if (typeof confetti === 'function') {
+                const end = Date.now() + 1400;
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#e5cb8d', '#d4af5f', '#faf5ef'] });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#e5cb8d', '#d4af5f', '#faf5ef'] });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                })();
+            }
+        }
+
+        /* =========================================================
+           5. CUSTOMIZATION MODAL
+           ========================================================= */
+        function openEditModal() {
+            document.getElementById('input-recipient').value = appData.recipient;
+            document.getElementById('input-sender').value = appData.sender;
+            document.getElementById('input-date').value = appData.date;
+            document.getElementById('input-letter').value = appData.letter;
+            document.getElementById('input-voucher-title').value = appData.voucherTitle;
+            document.getElementById('input-voucher-desc').value = appData.voucherDesc;
+            document.getElementById('edit-modal').classList.remove('hidden');
+            document.getElementById('edit-modal').classList.add('flex');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('flex');
+        }
+
+        function saveCustomization() {
+            appData.recipient = document.getElementById('input-recipient').value.trim() || DEFAULT_DATA.recipient;
+            appData.sender = document.getElementById('input-sender').value.trim() || DEFAULT_DATA.sender;
+            appData.date = document.getElementById('input-date').value.trim() || DEFAULT_DATA.date;
+            appData.letter = document.getElementById('input-letter').value.trim() || DEFAULT_DATA.letter;
+            appData.voucherTitle = document.getElementById('input-voucher-title').value.trim() || DEFAULT_DATA.voucherTitle;
+            appData.voucherDesc = document.getElementById('input-voucher-desc').value.trim() || DEFAULT_DATA.voucherDesc;
+            try { localStorage.setItem('regalo_qr_data', JSON.stringify(appData)); } catch (e) {}
+            renderContent();
+            closeEditModal();
+        }
+
+        function resetDefaults() {
+            try { localStorage.removeItem('regalo_qr_data'); } catch (e) {}
+            appData = { ...DEFAULT_DATA };
+            renderContent();
+            closeEditModal();
+        }
+
+        /* =========================================================
+           6. QR CODE GENERATOR
+           ========================================================= */
+        function openQrModal() {
+            const urlInput = document.getElementById('qr-url-input');
+            if (!urlInput.value) {
+                urlInput.value = window.location.href.startsWith('http') ? window.location.href : 'https://ejemplo.com/tu-regalo';
+            }
+            document.getElementById('qr-modal').classList.remove('hidden');
+            document.getElementById('qr-modal').classList.add('flex');
+            generateQR();
+        }
+
+        function closeQrModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+            document.getElementById('qr-modal').classList.remove('flex');
+        }
+
+        function generateQR() {
+            const container = document.getElementById('qrcode-container');
+            const text = document.getElementById('qr-url-input').value.trim() || window.location.href;
+            container.innerHTML = '';
+            qrInstance = new QRCode(container, {
+                text: text,
+                width: 180,
+                height: 180,
+                colorDark: "#160b10",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode-container canvas');
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = 'regalo-especial-qr.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        /* Ambient Sparkles */
+        function createSparkles() {
+            const container = document.getElementById('sparkles-container');
+            for (let i = 0; i < 18; i++) {
+                const s = document.createElement('div');
+                s.className = 'bg-sparkle';
+                const size = Math.random() * 4 + 2;
+                s.style.width = `${size}px`;
+                s.style.height = `${size}px`;
+                s.style.left = `${Math.random() * 100}%`;
+                s.style.animationDuration = `${Math.random() * 12 + 10}s`;
+                s.style.animationDelay = `${Math.random() * 10}s`;
+                container.appendChild(s);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderContent();
+            createSparkles();
+        });
+    </script>
+</body>
+</html>
